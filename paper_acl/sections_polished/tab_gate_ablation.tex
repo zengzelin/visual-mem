@@ -1,0 +1,21 @@
+\begin{table}[t]
+\centering
+\tabfont
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\columnwidth}{l|c|YY}
+\toprule
+\multirow{2}{*}{\textbf{Gate}} &
+\multirow{2}{*}{$g(r)$} &
+\multicolumn{2}{c}{\cML\textbf{MemLens-32k}} \\
+ & & \cML G2.5 & \cML G3.8 \\
+\midrule
+\oursrow \textbf{Gaussian (\ivg{})} & $\Phi\!\left(\frac{\tau-v(r)}{\sigma}\right)$ & 51.3 & 72.5 \\
+No gate & $0$ & 46.8 & 68.7 \\
+Always open & $1$ & 50.2 & 71.7 \\
+Hard gate & $\mathbf{1}[v(r)<\tau]$ & 50.4 & 71.2 \\
+Linear gate & $1-v(r)$ & 49.6 & 70.8 \\
+\bottomrule
+\end{tabularx}
+\caption{\textbf{Ablation of gating functions in \vgs{}.} Accuracy (\%) for G2.5 and G3.8 on 466 MemLens-32k questions. The gate $g(r)$ sets the user-text budget $L(r)=200+400g(r)$, rounded to the nearest ten characters, with $\tau{=}0.8$ and $\sigma{=}0.1$.}
+\label{tab:gate_ablation}
+\end{table}

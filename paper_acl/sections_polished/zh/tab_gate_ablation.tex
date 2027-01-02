@@ -1,0 +1,21 @@
+\begin{table}[t]
+\centering
+\tabfont
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\columnwidth}{l|c|YY}
+\toprule
+\multirow{2}{*}{\textbf{门控函数}} &
+\multirow{2}{*}{$g(r)$} &
+\multicolumn{2}{c}{\cML\textbf{MemLens-32k}} \\
+ & & \cML G2.5 & \cML G3.8 \\
+\midrule
+\oursrow \textbf{高斯（\ivg{}）} & $\Phi\!\left(\frac{\tau-v(r)}{\sigma}\right)$ & 51.3 & 72.5 \\
+无门控 & $0$ & 46.8 & 68.7 \\
+始终开启 & $1$ & 50.2 & 71.7 \\
+硬门控 & $\mathbf{1}[v(r)<\tau]$ & 50.4 & 71.2 \\
+线性门控 & $1-v(r)$ & 49.6 & 70.8 \\
+\bottomrule
+\end{tabularx}
+\caption{\textbf{\vgs{} 的门控函数消融。}G2.5 和 G3.8 在 MemLens-32k 的 466 道题上的准确率（\%）。门控函数 $g(r)$ 决定用户文本的字符预算 $L(r)=200+400g(r)$，按最接近的 10 的倍数取整。取 $\tau{=}0.8$、$\sigma{=}0.1$。}
+\label{tab:gate_ablation}
+\end{table}

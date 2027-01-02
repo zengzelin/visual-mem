@@ -1,17 +1,24 @@
-% Measured 2026-12-13 (numbers from the user): MemLens-32k test, lightweight answer LLM; thirds of the 466 histories by
-% H(h) at the base length. The upper block of the earlier Table 3 (fixed lengths, hard threshold) was removed on the
-% user's decision; its numbers are in AGENTS.md.
 \begin{table}[t]
 \centering
 \tabfont
-\begin{tabularx}{\columnwidth}{l|YYY|Y}
+\setlength{\tabcolsep}{2.8pt}
+\begin{tabularx}{\columnwidth}{l|l|YYY|Y}
 \toprule
-\textbf{Index lines} & \textbf{Low} & \textbf{Mid} & \textbf{High} & \textbf{All} \\
+\textbf{LLM} & \textbf{Variant} & \textbf{Low} & \textbf{Mid}
+ & \textbf{High} & \textbf{All} \\
 \midrule
-\oursrow \textbf{\vgs{} (full)} & 43.6 & 49.7 & 60.6 & 51.3 \\
-\quad w/o \ivg{} & 35.3 & 45.8 & 59.4 & 46.8 \\
+\oursrow G2.5 & \textbf{\vgs{}}
+ & 43.6 & 49.7 & 60.6 & 51.3 \\
+G2.5 & w/o \ivg{}
+ & 35.3 & 45.8 & 59.4 & 46.8 \\
+\midrule
+\oursrow G3.8 & \textbf{\vgs{}} & 66.0 & 71.6 & 80.0 & 72.5 \\
+G3.8 & w/o \ivg{}
+ & 59.6 & 68.4 & 78.1 & 68.7 \\
 \bottomrule
 \end{tabularx}
-\caption{\textbf{Accuracy by history visibility on MemLens.} Accuracy (\%) with the lightweight answer LLM on the thirds of the histories with the lowest, middle, and highest $H(h)$ at the base length.}
+\caption{\textbf{Accuracy by history visibility on MemLens-32k.}
+We group the 466 histories into thirds by $H(h)$ at the
+200-character base length.}
 \label{tab:length}
 \end{table}

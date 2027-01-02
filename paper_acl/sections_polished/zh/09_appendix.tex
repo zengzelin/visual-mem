@@ -1,0 +1,142 @@
+\section{提示词}
+\label{app:prompts}
+
+\paragraph{检索模型。} \gmi{} 的检索模型先收到以下指令，随后是完整索引或预筛选后的索引子集，以及问题。输出遵循 JSON 格式 \texttt{\{"rounds": [string]\}}。下文保留实验使用的英文指令。
+
+\begin{quote}\small
+You are the retrieval step of a personal assistant's long-term memory. You get a compact index of the user's entire conversation history (one line per round; images are summarised in a few words) and a question. Choose the rounds that must be opened in full (with their original images) to answer the question. Include EVERY round that may hold needed evidence, especially ALL members of any group the question refers to (e.g. all ads of a brand, every scene of an episode, all versions of a screen over time), not just the best match. Include rounds that define labels the question uses (episode/arc names, `first', `later', `updated'). Image summaries are lossy: when unsure whether an image is relevant, include it. Order by importance. Return JSON with the key ``rounds'' and at most 40 ids.
+\end{quote}
+
+\paragraph{排序对照与 LLM 重排。} 两种排序任务采用与选择任务相同的相关性标准。选择任务最多返回 40 个轮次编号。排序任务要求模型将整个候选列表排好序。排序对照取前 $k$ 轮，其中 $k$ 为选择任务在该题上选出的轮次数。LLM 重排则取前 40 轮。
+
+\paragraph{回答模型。} 在 \vgs{} 中，G3.8 和 DS4.1 同时看到完整索引和展开的轮次。G2.5 只看到展开的轮次。使用相同回答模型的各种条件共用一条系统指令，要求模型依据给定的历史与图像简洁作答。模型应检查图像，使用对话中赋予图像的名称，来源冲突时优先采用最新证据，在缺少信息时明确指出。
+
+\paragraph{评判模型。} 在 MemEye 上，评判模型依据官方标准对照参考答案，从 $\{0, 0.25, 0.5, 0.75, 1\}$ 中给出分数。在 MemLens 上，评判模型直接使用基准官方为各题型提供的提示词进行二元计分，未作改动。
+
+\section{文本记忆和多模态记忆上的 RAG}
+\label{app:text}
+
+\paragraph{RAG 与完整上下文。} 表~\ref{tab:prelim} 列出图~\ref{fig:rag_motivation}a 对应的数值，均使用 G3.8 回答。LoCoMo 在 1,540 道题上各检索 100 条发言，采用较宽松的二元评判。LongMemEval-S 对全部 500 道题各检索 30 个轮次，采用官方评判模型。该基准的 RAG 和完整上下文均在每轮保留至多 2,000 个字符。多模态 RAG 在表~\ref{tab:main} 的问题集上读取最相似的 30 轮，回答提示词、输出上限和评判模型与 RAG@40 相同。每组 RAG 和完整上下文的比较均使用相同的问题和评判模型。
+
+\zhinput{tab_prelim}
+
+\paragraph{检索范围之外的证据。} 在图~\ref{fig:rag_motivation}b 中，我们按轮次嵌入与问题嵌入的余弦相似度为历史中的轮次排序，统计图（a）预算以外的标注证据轮次。LongMemEval-S、MemEye、MemLens 和 VisualMem 的预算为 30 轮。LoCoMo 检索 100 条单独的发言，折合 50 轮。两个文本基准均将相邻的两条发言组成一轮，使用同一个模型编码。若某轮含有标注为证据的发言，就把该轮视为证据轮次。LoCoMo 有 1,535 道题含此类标注，LongMemEval-S 有 479 道。其他预算下的占比见表~\ref{tab:ranks}。在 VisualMem 上，即使检索 50 轮，仍有一半以上的证据落在检索范围之外。
+
+\zhinput{tab_ranks}
+
+\paragraph{证据遗漏。} 使用 G2.5 时，若检索到的 40 轮遗漏了部分证据，RAG@40 的得分会低约 15 至 31 个百分点（图~\ref{fig:diag}a）。它在 MemEye 的 371 道题中有 32 道漏检，在 MemLens 的 466 道中有 164 道，在 VisualMem 的 696 道中有 380 道，在 CamRoll 有标注的 705 道中有 95 道。这些统计赋予每道问题相同的权重。在 CamRoll 上，有 13.5\% 的标注问题至少漏掉了一张标准证据照片。若统计全部标准证据照片，则其中 10.6\% 排在前 40 名之外（表~\ref{tab:ranks}）。在 MemLens 上，准确率取整后，证据齐全时为 58\%，证据不全时为 27\%。图~\ref{fig:diag}b 按证据轮次数对 MemEye 的问题分组。检索前 10 轮时，只需一轮证据的问题有 93\% 能找齐证据，需要四至五轮证据的问题中只有 38\% 能找齐。需要六轮或更多证据的仅有十道题。
+
+\paragraph{图像和图像描述。} 在图~\ref{fig:rag_motivation}c 中，G3.8 仅收到 MemEye 每道题的标注证据轮次。我们提供低分辨率图像，或把每张图像替换为 \texttt{gemini-3.8-flash} 仅根据该图像生成的描述。简短描述为一句话，详细描述约有 800 个词元，低分辨率图像则约占 266 个词元。我们将 MemEye 分为 206 道和 165 道题两部分，分别进行比较。使用原图、详细描述和简短描述时，第一部分的准确率分别为 78.6\%、73.7\% 和 35.8\%，第二部分分别为 69.5\%、72.4\% 和 45.9\%。图~\ref{fig:rag_motivation}c 合并两部分，准确率依次为 74.6\%、73.1\% 和 40.3\%。在第二部分，详细描述的得分高于低分辨率图像，原因是其中一个场景涉及截图上的细小符号。
+
+\paragraph{各基准对视觉信息的依赖。} 图~\ref{fig:diag}c 展示同时移除图像和图像描述的影响。在 MemEye 上，G3.8 读取完整上下文的准确率由 81.0\% 降至 21.6\%。在 VisualMem 上，即使提供标注证据，G2.5 的准确率也从 60.9\% 降至 29.7\%，接近随机猜测的 25\%。Mem-Gallery~\citep{bei2026memgallery} 以文本为主，不在本文的评测范围内。在该基准固定选取的一半数据上，读取完整上下文的准确率由 90.9\% 变为 89.2\%。
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures_polished/diag.pdf}
+\caption{\textbf{诊断分析。}（a）使用 G2.5 时，RAG@40 在证据齐全和遗漏部分证据的两组问题上的准确率。（b）按证据轮次数分组，统计 MemEye 上检索能找齐所有证据的问题占比。（c）保留或移除图像及其描述时的准确率。MG 表示 Mem-Gallery。}
+\label{fig:diag}
+\end{figure*}
+
+\section{补充结果}
+\label{app:more}
+
+\paragraph{更长的历史。} 表~\ref{tab:long} 列出 G2.5 和 G3.8 的结果。我们固定问题，将 MemLens 的历史长度增加到约两倍。在 MemEye 上，我们加入其他用户的图文对话，使平均历史长度达到 1,171 或 4,088 轮。最长设置下索引达到 139k 个词元。我们在每种长度下比较两种方法。在 4,088 轮时，\vgs{} 使用 G2.5 和 G3.8 分别比 RAG@40 高 3.0 和 4.8 个百分点。每 1,000 道问题的成本分别为 12.5 和 39.2 美元，RAG@40 分别为 0.8 和 9.6 美元。
+
+\zhinput{tab_long}
+
+\paragraph{检索基线。}
+\label{app:retrieval}
+表~\ref{tab:retrieval} 对三种回答模型比较四种检索预算。在四个基准上，随着 $k$ 逐步增加，G3.8 和 DS4.1 的准确率每次都有提高。两者在 MemLens-32k 上提高最多，检索轮次数从 10 增至 40 时，分别提升 13.9 和 14.2 个百分点。G2.5 在 MemLens 上检索 20 轮时得分最高，在 CamRoll 上检索 10 轮时最高。在全部 12 种设置下，\vgs{} 均优于各个检索预算下的 RAG。与 RAG@40 相比，采用重排后，G2.5 在两个基准上有所改善，G3.8 和 DS4.1 各在三个基准上有所改善。在 MemLens-32k 上，重排使 G2.5、G3.8 和 DS4.1 的准确率分别变化 $-2.4$、$-0.8$ 和 $+2.6$ 个百分点。
+
+\zhinput{tab_retrieval}
+
+\section{消融实验方案}
+\label{app:dev}
+
+在表~\ref{tab:ablation} 中，移除 \gmi{} 后得到 RAG@40。对 G3.8 而言，这也会从回答提示词中移除索引。移除 \ivg{} 后，每轮用户文本的上限为 200 个字符。“Top-100 索引”行保留 \ivg{}，将检索范围限制为相似度最高的 100 轮。表格下半部分使用同一候选集，基础索引行的用户文本长度为 200 个字符。在这四行实验中，G3.8 回答时仍收到完整索引。G2.5 只收到展开的轮次。如果 LLM 为某题选择了 $k$ 轮，余弦检索和 LLM 排序也各自返回排在最前的 $k$ 轮。
+
+MemLens-32k 的每段历史至多有 83 轮，因而 Top-100 限制不改变候选集。第一行和第四行使用相同的候选集和门控，第三行和第五行均使用基础索引行。在 G2.5 的不同运行中，这两对结果分别相差 0.7 和 1.5 个百分点。对 G3.8，两对结果分别在保留一位小数时一致。在 CamRoll 上，各条消息均未超出基础预算，因此 \ivg{} 不会改变完整索引或预筛选后的索引。该基准上应比较的两组分别是 \vgs{} 与“移除 \ivg{}”，以及“Top-100 索引”与“LLM 选择”。
+
+\paragraph{全证据召回率。} 表~\ref{tab:select} 报告全证据召回率（\fsr{}），即在有证据标注的问题中，展开的轮次包含所有标注证据的问题占比。它等于 $\mathbf{1}[G(q)\subseteq S(q)]$ 在这些问题上的平均值，是多跳检索中全部召回指标按问题计算的形式~\citep{gutierrez2024hipporag}。\fsr{} 受读取轮次数影响。检索前 40 轮的 \fsr{} 可能高于检索模型选择七轮的结果，回答准确率却更低。因此，表~\ref{tab:select} 同时报告两者的检索结果。该表采用 200 字符的基础索引行，独立于回答模型评测检索效果。例如，在 CamRoll 有标注的 705 道题中，余弦相似度检索前 40 轮能为 610 道题找齐证据（86.5\%）。另外 95 道题构成图~\ref{fig:diag}a 中遗漏证据的那一组。
+
+\zhinput{tab_select}
+
+\section{可见度分析}
+\label{app:vis}
+
+\paragraph{MemLens 的标准证据轮次。} MemLens 标注了包含答案的会话，并标明哪些用户发言陈述了证据。证据图像通常出现在同一会话的另一次发言中。我们把答案所在会话中含标记发言或证据图像的轮次计为标准证据轮次。由此得到每题平均 5.9 个标准证据轮次，其中 4.1 轮含图像。
+
+\paragraph{索引行可见度。} 使用基础长度时，MemEye 的八段历史的平均可见度 $H(h)$ 介于 0.86 和 0.94 之间。MemLens-32k 的 466 段历史为 0.62 至 0.88，VisualMem 的十个人物为 0.87 至 0.90，CamRoll 的 20 个相册均为 0.99。基础索引行在 MemEye、MemLens 和 VisualMem 上分别截断了 3.5\%、57.7\% 和 16.9\% 轮次的消息。\ivg{} 会延长所有这些索引行。在 MemLens 上，延长后这些行平均为 549 个字符，$H(h)$ 的范围变为 0.87 至 0.94。预算按十个字符取整。若消息能完整放入基础长度的索引行，该行就不会改变。这类行已包含完整消息，但仍有约十分之一的内容词不可见，主要涉及压缩时去掉的虚词，以及图像描述超出 220 个字符的部分。增加用户消息预算也无法呈现这些词。
+
+\paragraph{门控设置。} 表~\ref{tab:gate} 衡量索引文本的变化，表~\ref{tab:gate_ablation} 衡量回答准确率。我们将各个索引与第~\ref{sec:gate} 节的高斯门控所得索引比较。将阈值改为 0.7 或 0.9，或将宽度改为 0.05 或 0.2，至少有 97\% 的行保持不变。当 $\tau{=}0.6$ 时，已呈现该轮 60\% 以上内容的索引行获得的额外预算不足可增加预算的一半，MemLens 有 18.8\% 的索引行变短。硬阈值只给被截断的消息分配 $L_0$ 或 $L_{\max}$ 两种预算，分别改变了 MemLens 和 VisualMem 上 5.4\% 和 9.1\% 的索引行。最后三行将用户文本上限依次设为 200、300 和 400 个字符。CamRoll 的所有时间戳即使在最短上限下也能完整保留。继续增大 $L_{\max}$ 帮助很小。在 MemLens-32k 上使用 G2.5 时，将行长上限从 600 提高到 2,000 个字符，准确率仅变化 0.2 个百分点。
+
+\zhinput{tab_gate}
+
+\paragraph{按历史可见度分组的准确率。} 在应用 \ivg{} 前，我们先按 200 个字符时的 $H(h)$ 对 466 段历史排序并三等分（表~\ref{tab:length}）。在可见度最低的一组，G2.5 的准确率由 35.3\% 提高到 43.6\%，G3.8 由 59.6\% 提高到 66.0\%。两种模型在这一组中受益最多，\ivg{} 将两者的差距从 24.3 缩小至 22.4 个百分点。在可见度最高的一组中，G3.8 从 \ivg{} 获益略多，两者的差距从 18.7 扩大至 19.4 个百分点。
+
+\zhinput{tab_length}
+
+\paragraph{门控函数的选择。} 表~\ref{tab:gate_ablation} 在 MemLens-32k 上比较根据可见度分配预算的不同方式。无门控时，用户文本上限为 200 个字符。始终开启门控会把上限提高到 600 个字符，使 G2.5 和 G3.8 的准确率分别提高 3.4 和 3.0 个百分点。硬门控在这两种预算中选取其一，线性门控和高斯门控则允许中间长度。两种模型均在高斯门控下取得最高的实测准确率。对 G2.5，最接近的是硬门控，落后 0.9 个百分点。对 G3.8，最接近的是始终开启的门控，落后 0.8 个百分点。这些比较使用相同的预算上下限，但索引总长度可以不同。
+
+\zhinput{tab_gate_ablation}
+
+\paragraph{更短的索引行。} 将 MemEye 索引行中的用户文本截断为 60 或 30 个字符，索引行的平均可见度从 0.92 降至 0.80 和 0.67。由于这些历史的索引内容大多来自图像描述，G2.5 的准确率仅从 54.3\% 降至 52.6\% 和 52.9\%。
+
+\section{成本与部署}
+\label{app:cost}
+
+\paragraph{成本计算。} 我们报告 G2.5 和 G3.8 的成本，均按公开单价计算，单位为美元每百万词元。\texttt{gemini-3.8-flash} 的输入、缓存输入和输出（含思考）单价分别为 0.75、0.075 和 3.75，\texttt{gemini-2.5-flash-lite} 分别为 0.10、0.01 和 0.40。\texttt{gemini-embedding-2} 的文本和图像嵌入单价分别为 0.20 和 0.45。缓存词元数采用 API 返回的计数。成本包括显式创建和存储缓存的费用，在各段历史对应的问题间分摊。记忆系统的成本还包括构建记忆库的费用。图像描述和嵌入对每段历史仅计算一次，所有方法（包括记忆系统）均可复用，因此表~\ref{tab:cost} 未将它们计入。使用 \texttt{gemini-3.8-flash} 生成描述约需每张图像 0.1 美分，CamRoll 的 15,607 张照片共需 15.6 美元。
+
+\paragraph{索引规模。} 基础索引在 MemEye 上平均为 5.8k 词元，在 MemLens-32k 上为 3.2k，在 VisualMem 和 CamRoll 上均为 44k。采用 \ivg{} 后，MemLens 的索引达到 4.0k 词元。表~\ref{tab:gate} 的 38.5\% 增幅按字符数计算。我们按用户和历史版本缓存索引。表~\ref{tab:ablation} 测试了用余弦相似度预筛选，将检索模型的候选范围限制到 100 轮，同时保留完整索引供 G3.8 回答。
+
+\paragraph{回答提示词中的索引。} G3.8 和 DS4.1 除了展开的轮次，还收到完整索引。我们只在 G3.8 上测量了移除该索引的影响。移除后，MemEye 的准确率下降 3.5 个百分点，CamRoll 和 VisualMem 的准确率变化均不到 1 个百分点。三者成本分别下降 6\%、40\% 和 29\%。
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures_polished/cost_panels.pdf}
+\caption{\textbf{准确率与成本。}对照表~\ref{tab:main} 的准确率（\%）与表~\ref{tab:cost} 中每 1,000 道题的成本（美元），计入缓存和记忆构建成本。上排使用 G2.5，下排使用 G3.8。灰色表示记忆系统。}
+\label{fig:cost}
+\end{figure*}
+
+\section{可复现性}
+\label{app:repro}
+
+我们用保存的标识符和随机种子固定数据子集、样本及随机顺序。检索模型在不同运行中可能选出不同的轮次（附录~\ref{app:dev}）。因此，复现时需逐题保留索引文本、检索到的轮次、回答、评判模型给出的分数和词元用量。
+
+\section{VisualMem 与 CamRoll 细节}
+\label{app:visualmem}
+
+\paragraph{数据。} VisualMem~\citep{nguyen2026personalvisual} 包含十个人物，每人约有 171 个带日期的事件，每个事件中分享一张图像。696 道选择题各有四个选项，631 道使用文字选项，65 道使用图像选项。全部问题中有六道题的题干包含图像。问题涉及只有在过往图像中才可看到的事实，或反复出现的实体。我们将每个事件视为一次会话，将每条用户发言和随后的助手回复视为一轮。所有问题都在完整历史结束后提出。与问题对应的事件中含图像的轮次为标准证据轮次。对每种方法，我们都将图像长边缩小至 1,024 像素，将回答给出的第一个选项字母与标准答案字母比较计分。
+
+\paragraph{对视觉信息的依赖。} 提供标注证据时，G2.5 在有图像时的准确率为 60.9\%，移除图像及描述后为 29.7\%。随机猜测的准确率为 25\%。检索前 40 轮的方法在没有视觉信息时仍保留了原有准确率的 91\%，该方法能为 45.4\% 的问题找回证据轮次。
+
+\paragraph{CamRoll。} CamRoll-yfcc20~\citep{nguyen2026camroll} 包含来自 YFCC100M 的 20 个相册，每个相册有 505 至 979 张照片，共计 15,607 张。每个相册平均覆盖 225 个不同日期，包含 10 道关于相册主人的问题和 40 道关于特定照片的问题。我们在全部 1,000 道题上计算准确率。800 道关于照片的问题中，有 705 道含证据标注，纳入检索分析。问题所指的照片即标准证据轮次。公开文件中正确选项排在第一位，因此我们根据问题标识符生成种子，打乱三个选项的顺序。每张照片与其拍摄时间构成一个轮次。照片按天分组，每题都附有相册主人的参考照片。所有时间戳都能放入基础预算，因此 \ivg{} 保持文本不变。每个相册的历史可见度均为 0.99。相似度检索将 74.3\% 的标准证据照片排在前十，另有 10.6\% 排在第 40 名之后（表~\ref{tab:ranks}）。读取完整上下文时，每道题约发送 800 张照片，对 G2.5 而言约为 245k 个词元。
+
+\section{标准指标与延迟}
+\label{app:latency}
+
+\zhinput{tab_std}
+
+\paragraph{回答指标。} 表~\ref{tab:std} 报告词元级 F1 和 BLEU-1，计算方式与 LoCoMo 评测相同。我们将回答和参考答案转为小写，去除标点及冠词，按空白字符切分词元。BLEU-1 使用经过截断的一元词精确率，并施加短句惩罚。
+
+\paragraph{证据指标。} Recall@10 先对每道题计算前十个检索轮次覆盖了该题多少比例的标准证据轮次，再对问题取平均。表~\ref{tab:ranks} 则汇总所有问题的证据轮次，因而赋予证据轮次较多的问题更大权重。在 MemEye 和 MemLens 上，按后一种方式计算的前十轮召回率较低。检索前 40 轮的方法采用余弦相似度排序，\vgs{} 采用检索模型给出的顺序，V-Mem 和 MMA 采用各自返回的顺序。nDCG@10 使用二元相关性。
+
+\paragraph{延迟。} 我们在记忆已经建好的条件下，记录每道问题从收到请求到给出最终答案的时间。在同一台机器和同一网络环境中逐题运行。测试使用 MemEye 一段 120 轮历史中的 30 道题、MemLens-32k 的 10 段独立历史，以及 VisualMem 中一个人物的 1,013 轮历史中的 30 道题。各方法先执行自身的检索流程（包括模型调用），再调用统一的回答模型。对于会复用的历史，我们排除第一道题，因为它需要创建上下文缓存。每种方法约有 3\% 的调用一直停滞到客户端 240 秒超时，随后重试，因此表~\ref{tab:latency} 报告中位数。构建时间按各系统的默认并行度测量，MemLens 的构建时间取十段历史的中位数。
+
+\zhinput{tab_latency}
+
+\section{外部记忆系统}
+\label{app:baselines}
+
+\zhinput{tab_systems}
+
+五种系统均使用公开代码，检索预算和适配方式见表~\ref{tab:systems}。MMA 使用 MemEye 官方评测框架中的实现。各系统按时间顺序读取相同的带日期轮次和图像描述，为每段历史构建一份记忆。多模态系统还接收原图。三种回答模型共用相同的记忆构建流程。除表中列出的环节外，该流程均采用低思考强度的 G3.8，图像嵌入使用 \texttt{gemini-embedding-2}。各系统依据完整问题文本，按自身的方法检索。检索到的记录及返回的图像均采用相同的回答提示词和答案格式，并由相同的评判模型打分。构建费用计入成本，按各基准的问题数分摊。
+
+\section{补充相关工作}
+\label{app:related}
+
+\paragraph{文本记忆。} 既有研究在多会话对话~\citep{xu2022msc,maharana2024locomo,wu2025longmemeval} 和增量式智能体交互~\citep{hu2025memoryagentbench} 中评测长期记忆。\citet{zhang2024memorysurvey} 综述了大语言模型智能体的记忆机制。除第~\ref{sec:related} 节讨论的系统外，MIRIX 将不同记忆类型分配给专门的智能体~\citep{wang2025mirix}，LightMem 降低记忆构建成本~\citep{fang2026lightmem}，HiPS 同时学习共享的和用户专属的记忆管理策略~\citep{han2026hips}，MemPilot 学习何时检索已存储的记忆、何时针对查询整理记忆~\citep{zhang2026mempilot}。其他研究会存储对误解请求的纠正，或以往尝试任务时得到的经验~\citep{madaan2022memprompt,zhao2024expel}。\vgs{} 保留原始历史，仅写入索引，无需学习策略。
+
+\paragraph{检索与长上下文。} 长上下文模型对不同位置证据的利用并不均匀~\citep{liu2024lost}。即使模型具备很长的上下文窗口，检索仍然有帮助~\citep{xu2024retrievalmeets}。自适应检索按问题决定是否检索以及如何检索~\citep{asai2023selfrag,jeong2024adaptiverag}，\ivg{} 则只在存储每个轮次时作用一次。文档扩展为每篇文档添加预测的查询~\citep{nogueira2019doc2query}，命题索引将每段文字拆成原子陈述~\citep{chen2024densex}。\ivg{} 只延长呈现该轮内容较少的索引行。RAPTOR 和 GraphRAG 从建索引时生成的摘要中检索~\citep{sarthi2024raptor,edge2024graphrag}，\gmi{} 则利用索引行定位原始轮次。找齐证据也是多跳检索~\citep{yang2018hotpotqa,trivedi2023ircot,gutierrez2024hipporag} 和高召回率审阅~\citep{cormack2015autonomy} 的目标。Chain-of-Note 在回答前为每篇检索到的文档撰写笔记~\citep{yu2023chainofnote}。
+
+\paragraph{图像检索。} Visual Haystacks 评测大规模图像集合上的检索~\citep{wu2025visualhaystacks}。除了生成文字描述，也可以直接对图像编码~\citep{faysse2025colpali,yu2024visrag}。但图像和文本嵌入在共享空间中分属不同区域~\citep{liang2022modalitygap}，对比学习编码器也较难捕捉物体之间的关系~\citep{yuksekgonul2023bow}。

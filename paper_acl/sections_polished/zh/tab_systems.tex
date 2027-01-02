@@ -1,0 +1,21 @@
+\begin{table*}[t]
+\centering
+\tabfont
+\begin{tabularx}{\textwidth}{@{\hspace{3.4pt}}>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{4.0cm}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}X}
+\toprule
+\textbf{系统} & \textbf{接收历史时写入的记忆} & \textbf{检索方式（预算）} & \textbf{其他模型} & \textbf{适配} \\
+\midrule
+SimpleMem (0.3.0) & 从 40 条发言的窗口提取事实陈述，解析指代和时间 & 规划、反思、混合检索 & -- & 从关键词查询中去掉标点 \\
+\addlinespace[3pt]
+Omni-SimpleMem (0.3.0) & 多模态原子单元和知识图谱，图像作为按需读取的单元 & 混合检索、图扩展（20 个单元） & 单元摘要\newline (2.5-flash-lite) & 涉及图像的问题不做模态过滤 \\
+\addlinespace[3pt]
+TeleMem (1.10.1) & 每条消息一条记忆，分别用于用户画像和事件 & 各范围内前 30 条 & 提取\newline (2.5-flash-lite) & 使用英文提取提示词 \\
+\addlinespace[3pt]
+V-Mem & 每轮原始用户消息、助手回复及图像单元 & 模态路由（20 轮及相邻轮次） & 锚点\newline (2.5-flash-lite) & -- \\
+\addlinespace[3pt]
+MMA & 附带置信分数的原始发言 & 相似度 $\times$ 置信度（80 条发言） & -- & -- \\
+\bottomrule
+\end{tabularx}
+\caption{\textbf{外部记忆系统。}“其他模型”列出构建记忆时未使用 \texttt{gemini-3.8-flash} 的环节及所用模型。“适配”列出在本文数据上运行各公开版本时所做的调整。}
+\label{tab:systems}
+\end{table*}

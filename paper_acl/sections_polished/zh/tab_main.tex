@@ -1,0 +1,28 @@
+\begin{table*}[t]
+\centering
+\tabfont
+\setlength{\tabcolsep}{2.4pt}
+\begin{tabularx}{\textwidth}{l|YYY|YYY|YYY|YYY}
+\toprule
+\multirow{2}{*}{\textbf{方法}} & \multicolumn{3}{c|}{\cME\textbf{MemEye}} & \multicolumn{3}{c|}{\cML\textbf{MemLens-32k}} & \multicolumn{3}{c|}{\cVM\textbf{VisualMem}} & \multicolumn{3}{c}{\cCR\textbf{CamRoll}} \\
+ & \cME G2.5 & \cME G3.8 & \cME DS4.1 & \cML G2.5 & \cML G3.8 & \cML DS4.1 & \cVM G2.5 & \cVM G3.8 & \cVM DS4.1 & \cCR G2.5 & \cCR G3.8 & \cCR DS4.1 \\
+\midrule
+RAG@40 & 49.3 & 76.4 & 75.9 & 47.0 & 68.2 & 66.1 & 45.0 & 82.6 & 78.3 & 72.4 & 89.4 & 86.6 \\
+\quad + BM25 混合检索 & 46.3 & 77.0 & 73.5 & 45.9 & 70.0 & 65.9 & 45.7 & 83.6 & 81.3 & 70.2 & 89.1 & 85.2 \\
+\quad + LLM 重排 & 47.4 & 79.0 & 76.5 & 44.6 & 67.4 & 68.7 & 49.9 & 86.1 & 85.5 & 73.4 & 90.1 & 86.2 \\
+完整上下文 & 50.0 & \textbf{81.0} & 75.9 & 44.6 & 69.1 & 65.0 & 45.4 & \textbf{96.7} & \textbf{93.0} & 73.8 & 90.7 & 85.2 \\
+\midrule
+SimpleMem & 35.5 & 44.5 & 45.4 & 39.5 & 40.3 & 44.0 & 41.4 & 74.7 & 73.3 & 67.3 & 81.9 & 80.7 \\
+Omni-SimpleMem & 31.1 & 37.3 & 40.2 & 38.4 & 42.1 & 41.4 & 42.5 & 74.6 & 74.3 & 61.4 & 71.8 & 69.6 \\
+TeleMem & 33.9 & 39.8 & 40.3 & 20.0 & 15.9 & 18.9 & 36.8 & 70.3 & 68.7 & 63.9 & 74.4 & 71.5 \\
+\midrule
+V-Mem & 46.9 & 73.0 & 68.7 & 46.1 & 66.5 & 61.8 & 42.7 & 80.9 & 73.1 & 69.1 & 82.8 & 82.6 \\
+MMA & 41.4 & 76.1 & 66.9 & 44.2 & 62.9 & 58.6 & 40.7 & 86.8 & 82.0 & 60.0 & 85.4 & 85.4 \\
+\midrule
+\oursrow \textbf{\vgs{}} & \textbf{54.3} & 79.5 & \textbf{78.4} & \textbf{51.3} & \textbf{72.5} & \textbf{73.6} & \textbf{57.9} & 92.1 & 89.9 & \textbf{82.7} & \textbf{91.5} & \textbf{89.7} \\
+较 RAG@40 增益 & +5.0 & +3.1 & +2.5 & +4.3 & +4.3 & +7.5 & +12.9 & +9.5 & +11.6 & +10.3 & +2.1 & +3.1 \\
+\bottomrule
+\end{tabularx}
+\caption{\textbf{主要结果。}表中为 Gemini-2.5-Flash-Lite（G2.5）、Gemini-3.8-Flash（G3.8）和 DeepSeek-V4.1-Flash（DS4.1）的准确率（\%）。各列最优值以粗体标出。最后一行给出 \vgs{} 相对 RAG@40 的增益（百分点）。}
+\label{tab:main}
+\end{table*}

@@ -1,0 +1,56 @@
+\section{ContactSheet}
+\label{sec:method}
+
+如图~\ref{fig:overview} 所示，\vgs{} 和 RAG 一样保留原始历史，改变了定位和读取证据的方式。它的两个模块分别针对第~\ref{sec:problem} 节讨论的两个局限。全局记忆索引（\gmi{}）让检索模型能够通览整段历史以定位证据，再由回答模型读取原始轮次。
+\begin{align}
+S(q)&=\mathrm{Ret}\big(q,\,I(h)\big),\label{eq:ret}\\
+y&=\mathrm{Ans}_a\big(q,\,\{r\}_{r\in S(q)},\,C_a(h)\big),\label{eq:ans}
+\end{align}
+其中，$I(h)$ 为历史 $h$ 的索引，$S(q)$ 为待展开的轮次集合，$C_a(h)$ 为可选的索引上下文，是否提供取决于回答模型 $a$。索引可见度门控（\ivg{}）衡量每行索引呈现了该轮的多少内容，据此分配用户文本预算。各基准和回答模型共用相同的检索提示词、索引格式和高斯门控参数。所有模块均无需训练。
+
+\subsection{全局记忆索引（\gmi{}）}
+\label{sec:index}
+
+\paragraph{索引构建。} 我们保存每个原始轮次及其图像，同时为该轮存储一行简短的索引。索引行按会话分组，每组的标题注明会话标签和日期，各行根据轮次在历史中的位置标识对应轮次。轮次 $r$ 的索引行 $\ell(r)$ 从去除虚词后的用户消息开头截取至多 $L(r)$ 个字符，再为每张图像附上一句不超过 220 个字符的描述。预算 $L(r)$ 以 $L_0$ 为基础长度，由 \ivg{} 决定。助手回复大多复述用户提供的内容，因此不纳入索引。每张图像的描述仅依据图像本身生成一次。历史索引 $I(h)=(\ell(r_1),\dots,\ell(r_n))$ 汇集整段历史的索引行，让检索模型可以简明地了解全貌。索引行省略的细节仍保存在原始记录中。
+
+\paragraph{证据检索。}
+\label{sec:select}
+给定索引和问题，检索模型返回式~\ref{eq:ret} 中的集合 $S(q)$，并自行决定其大小，最多选择 $N{=}40$ 个轮次。RAG 对每个轮次单独打分，检索模型则同时考虑全部索引行，因而能解析跨轮次指代，选出与问题表面上很少重合的轮次。附录~\ref{app:prompts} 给出的提示词要求选出所有潜在证据，包括问题所指群组的各个成员、定义问题中标签的轮次，以及仅凭简短描述难以确定相关性的图像。检索模型只读取索引，始终看不到图像。
+
+\paragraph{证据阅读。}
+\label{sec:read}
+三种回答模型均按时间顺序读取检索到的原始文本和图像。G3.8 和 DeepSeek-V4.1-Flash（DS4.1）还会读取完整索引，因此式~\ref{eq:ans} 中的 $C_a(h)=I(h)$。对 G2.5，$C_a(h)=\varnothing$。
+
+\subsection{索引可见度门控（\ivg{}）}
+\label{sec:gate}
+
+\paragraph{索引行可见度。} 检索效果取决于索引呈现的信息，而索引行本身是该轮的摘要。基础长度的索引行能完整呈现短消息，却会截断长消息。后续问题所需的细节可能恰好落在被截去的部分。因此，我们衡量每个轮次的\textbf{可见度}，即基础长度的索引行呈现了该轮多少内容。记 $\mathcal{C}(r)$ 为轮次 $r$ 中索引所描述内容的实词集合，包括用户消息和图像描述中的实词。$\mathcal{C}_0(r)$ 为基础索引行 $\ell_0(r)$ 中的实词集合，其中用户文本的预算为基础长度 $L_0$。可见度定义为
+\begin{equation}
+v(r)=\frac{\big|\,\mathcal{C}_0(r)\cap\mathcal{C}(r)\,\big|}{\big|\,\mathcal{C}(r)\,\big|}.
+\label{eq:vis}
+\end{equation}
+这一指标衡量基础索引行对该轮实词的召回率，相当于按集合计算的 ROUGE-1 召回率~\citep{lin2004rouge}。我们将词转成小写，去除停用词和单字符词元。可见度在存储该轮时计算，无需知道问题，也无需调用模型。用 $H(h)$ 表示历史 $h$ 中所有轮次的平均可见度。
+
+\paragraph{软门控。} 若采用硬门控，当可见度低于阈值 $\tau$ 时，索引行获得最大长度 $L_{\max}$，否则使用基础长度。词汇层面的可见度只能粗略反映后续问题的信息需求。因此，我们在比较阈值前加入高斯噪声 $\varepsilon\sim\mathcal{N}(0,\sigma^2)$，此时索引行的预算为随机变量
+\begin{equation}
+\tilde L(r)=\begin{cases}L_{\max} &  v(r)+\varepsilon<\tau,\\ L_0 & \text{其他情况。}\end{cases}
+\label{eq:hard}
+\end{equation}
+分配长索引行的概率就是\textbf{高斯软门控}的值
+\begin{equation}
+g(r)=\Pr\big[v(r)+\varepsilon<\tau\big]=\Phi\!\left(\frac{\tau-v(r)}{\sigma}\right),
+\label{eq:gate}
+\end{equation}
+其中 $\Phi$ 为标准正态分布的累积分布函数。若基础索引行遗漏大量信息，门控值接近 1。若几乎完整呈现该轮内容，门控值接近 0。当 $v(r)\ne\tau$ 时，随着 $\sigma$ 趋近于零，软门控趋近于硬门控。
+
+\paragraph{用户文本预算。} 如果通过采样确定预算，每次构建的索引可能不同。借鉴 GELU 处理激活值随机门控的做法~\citep{hendrycks2016gelu}，\ivg{} 取预算的期望值
+\begin{equation}
+L(r)=\mathbb{E}_{\varepsilon}\big[\tilde L(r)\big]=L_0+g(r)\,(L_{\max}-L_0).
+\label{eq:len}
+\end{equation}
+我们将 $L(r)$ 四舍五入到最接近的 10 的倍数。由此得到的索引是确定的，可以缓存。对所有基准和回答模型，我们均设 $L_0{=}200$ 个字符、$L_{\max}{=}600$ 个字符、$\tau{=}0.8$、$\sigma{=}0.1$。可见度低于 0.6 时，索引行几乎能获得全部预算。$v(r){=}1$ 时，预算取整后为 210 个字符。原本不超过 200 个字符的消息保持不变，如图~\ref{fig:overview} 中的 $r_{12}$。门控无需调用模型。
+
+\subsection{缓存}
+\label{sec:cache}
+
+对于长期保存的历史，\vgs{} 按用户和历史版本缓存索引。检索时复用缓存前缀，仅发送问题~\citep{gim2023promptcache}。实测成本包括创建和存储缓存的开销。我们用确定性规则压缩索引行，这是一种简单的提示词压缩方法~\citep{jiang2023llmlingua}。VisualMem 索引由此从 99k 个词元缩减为 44k 个词元。使用两种长度的索引时，检索模型都能在 79\% 的问题上展开包含答案的图像。

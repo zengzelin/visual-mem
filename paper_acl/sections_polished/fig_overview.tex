@@ -6,7 +6,7 @@
 % purple = retrieval and the rounds it opens, orange = what a base line hides, what the gate adds, and the evidence that
 % similarity retrieval ranks too low.
 % The three example rounds are consistent across the panels (one cell = 50 characters of text, L0 = 4 cells):
-%   r12: 3 text + 3 image cells, v = 6/6 = 1.00, g = 0.02, line unchanged (the message fits in L0)
+%   r12: 3 text + 3 image cells, v = 6/6 = 1.00, g = 0.02, L = 210, line unchanged (the message fits in L0)
 %   r20: 5 text cells, no image,  v = 4/5 = 0.80, g = 0.50, L = 400
 %   r58: 14 text + 3 image cells, v = 7/17 = 0.41, g = 1.00, L = 600 (12 text cells)
 % Curve and bell coordinates: x = 6.2 + 3.2 v, y = 0.85 + 1.75 Phi((0.8 - v)/0.1); bell = 0.85 + 0.62 exp(-(v-0.8)^2/0.02).
@@ -104,7 +104,7 @@
 \node[sub] at (6.72,7.33) {no image};
 \foreach \x in {3.45,4.12,6.72} { \node[sub] at (\x,6.23) {$\cdots$}; }
 \foreach \y in {7.93, 6.73, 5.73, 5.13} { \draw[line width=0.9pt, draw=cSel, rounded corners=1.5pt] (3.66,\y-0.175) rectangle (7.1,\y+0.175); }
-\node[sub] at (5.225,4.66) {$L(r)$ characters + one sentence per image};
+\node[sub] at (5.225,4.66) {Up to $L(r)$ chars + one caption per image};
 % ====================================================================== evidence retrieval
 \draw[card, draw=black!55] (7.8,8.19) rectangle (12.05,8.68);
 \node[align=left, text width=4.05cm, inner sep=0pt, font=\sffamily\itshape\fontsize{5.8}{6.8}\selectfont] at (9.925,8.435) {{\upshape\bfseries $q$:} How much did I spend on all receipts from my Lisbon trip?};
@@ -144,10 +144,10 @@
 \draw[rounded corners=2pt, line width=0.7pt, draw=cComp, fill=white] (12.75,4.5) rectangle (15.95,5.4);
 \node[align=left, text width=2.95cm, inner sep=0pt] at (14.35,4.95) {\textbf{Answer $y$}: the total of the four receipts, each read from its own image};
 \draw[arr] (14.5,6.2) -- (14.5,5.42);
-% the strong answer LLM also reads the index
+% G3.8 and DS4.1 also read the index
 \foreach \yy in {5.93, 5.81, 5.69} { \cells{11.8}{\yy}{0.085}{0.075}{cTxt!40,cTxt!40,cTxt!40,cImg!70} }
 \draw[line width=0.6pt, draw=black!60, densely dashed, ->] (12.2,5.81) -- (12.46,5.81);
-\node[sub, anchor=west, align=left] at (12.52,5.81) {strong answer LLM:\\also reads $I(h)$};
+\node[sub, anchor=west, align=left] at (12.52,5.81) {G3.8 and DS4.1\\also read $I(h)$};
 % ====================================================================== links between the rows
 \draw[arr] (1.35,4.87) -- (1.35,3.99);
 \node[eqn, anchor=west] at (1.46,4.42) {$r$};
@@ -159,7 +159,7 @@
 \draw[line width=0.7pt, draw=black!85, fill=white] (0,0) rectangle (16,3.95);
 \node[num] at (0.3,3.65) {2};
 \node[ttl] at (0.54,3.57) {Index Visibility Gate};
-\node[sub, anchor=base west] at (3.55,3.57) {sets the length of every index line: no model call, the same setting for every benchmark};
+\node[sub, anchor=base west] at (3.55,3.57) {sets the user-text budget for each line without a model call};
 \draw[line width=0.4pt, draw=black!25] (5.25,0.22) -- (5.25,3.3) (10.6,0.22) -- (10.6,3.3);
 \pic at (5.25,1.72) {harrow};
 \pic at (10.6,1.72) {harrow};
@@ -204,7 +204,7 @@
 \foreach \y/\lab in {0.85/0, 2.6/1} { \draw[line width=0.5pt, draw=black!80] (6.2,\y) -- (6.14,\y); \node[tiny, anchor=east] at (6.1,\y) {\lab}; }
 \node[tiny, rotate=90] at (5.72,1.72) {gate $g(r)$};
 \foreach \y/\lab in {0.85/$L_0$, 2.6/$L_{\max}$} { \draw[line width=0.5pt, draw=black!80] (9.4,\y) -- (9.46,\y); \node[tiny, anchor=west] at (9.5,\y) {\lab}; }
-\node[tiny, rotate=90] at (10.24,1.72) {length $L(r)$};
+\node[tiny, rotate=90] at (10.24,1.72) {budget $L(r)$};
 \node[tiny] at (7.8,0.36) {visibility $v(r)$ of the base line};
 % hard threshold (sigma -> 0) and the soft gate
 \draw[line width=0.5pt, draw=black!45, densely dashed] (6.2,2.6) -- (8.76,2.6) -- (8.76,0.85);
@@ -223,11 +223,11 @@
 \pic at (9.4,0.89) {dot};
 \node[mono, anchor=west] at (9.5,1.12) {$r_{12}$};
 % ---------------------------------------------------------------- (c) line length
-\node[blk] at (10.82,3.08) {Line length};
+\node[blk] at (10.82,3.08) {Text budget};
 \node[eqn, anchor=west] at (12.3,3.08) {$L(r)=L_0+g(r)\,(L_{\max}-L_0)$};
 \node[tiny, text=black!70] at (15.02,2.62) {$g(r)$};
 \node[tiny, text=black!70] at (15.58,2.62) {$L(r)$};
-\foreach \y/\lab/\g/\len in {2.3/12/0.02/200, 1.82/20/0.50/400, 1.34/58/1.00/600} {
+\foreach \y/\lab/\g/\len in {2.3/12/0.02/210, 1.82/20/0.50/400, 1.34/58/1.00/600} {
   \node[mono, anchor=east] at (11.52,\y) {$\ell(r_{\lab})$};
   \node[tiny] at (15.02,\y) {\g};
   \node[tiny] at (15.58,\y) {\len};
@@ -242,5 +242,5 @@
 \added{10.84}{0.92}{0.18}{0.18}{1}
 \node[sub, anchor=west] at (11.1,0.92) {added by the gate};
 \node[eqn, anchor=west] at (10.82,0.6) {$g(r)=\Pr[\,v(r)+\varepsilon<\tau\,],\ \ \varepsilon\sim\mathcal N(0,\sigma^2)$};
-\node[sub, anchor=west] at (10.82,0.3) {$L(r)$ is the expected length: a deterministic index};
+\node[sub, anchor=west] at (10.82,0.3) {$L(r)$ caps user text. Shorter messages stay intact.};
 \end{tikzpicture}

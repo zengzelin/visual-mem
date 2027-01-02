@@ -1,0 +1,25 @@
+\begin{table}[t]
+\centering
+\tabfont
+\setlength{\tabcolsep}{2.4pt}
+\begin{tabularx}{\columnwidth}{l|YYY|YYY}
+\toprule
+ & \multicolumn{3}{c|}{\textbf{未变行占比（\%）}} & \multicolumn{3}{c}{\textbf{索引增幅（\%）}} \\
+\textbf{设置} & \cME ME & \cML ML & \cVM VM & \cME ME & \cML ML & \cVM VM \\
+\midrule
+\oursrow \textbf{\ivg{}} & 100.0 & 100.0 & 100.0 & 1.8 & 38.5 & 3.0 \\
+\quad $\tau=0.6$ & 96.5 & 81.2 & 87.3 & 0.2 & 35.5 & 1.9 \\
+\quad $\tau=0.7$ & 97.1 & 97.4 & 97.2 & 0.9 & 38.3 & 2.8 \\
+\quad $\tau=0.9$ & 98.2 & 99.99 & 99.98 & 2.4 & 38.5 & 3.0 \\
+\quad $\sigma=0.05$ & 97.8 & 98.9 & 98.0 & 1.6 & 38.4 & 2.9 \\
+\quad $\sigma=0.2$ & 98.1 & 99.8 & 99.98 & 2.1 & 38.5 & 3.0 \\
+\quad 硬阈值 & 97.3 & 94.6 & 90.9 & 1.1 & 37.9 & 2.2 \\
+\midrule
+\quad 基础索引行 & 96.5 & 42.3 & 83.1 & 0.0 & 0.0 & 0.0 \\
+\quad 300 个字符 & 97.2 & 63.4 & 99.1 & 1.6 & 23.2 & 2.8 \\
+\quad 400 个字符 & 97.9 & 87.8 & 99.95 & 2.4 & 34.3 & 2.9 \\
+\bottomrule
+\end{tabularx}
+\caption{\textbf{门控设置。}分别改变单个参数、对 $v(r)$ 使用硬阈值或统一各行长度上限，统计与 \ivg{}（$\tau{=}0.8$、$\sigma{=}0.1$）文本相同的索引行占比，以及相对基础索引的字符数增幅。所有设置在 CamRoll 上均未改变任何索引行。}
+\label{tab:gate}
+\end{table}

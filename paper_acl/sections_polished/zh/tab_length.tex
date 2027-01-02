@@ -1,0 +1,22 @@
+\begin{table}[t]
+\centering
+\tabfont
+\setlength{\tabcolsep}{2.8pt}
+\begin{tabularx}{\columnwidth}{l|l|YYY|Y}
+\toprule
+\textbf{LLM} & \textbf{变体} & \textbf{低} & \textbf{中}
+ & \textbf{高} & \textbf{总体} \\
+\midrule
+\oursrow G2.5 & \textbf{\vgs{}}
+ & 43.6 & 49.7 & 60.6 & 51.3 \\
+G2.5 & 移除 \ivg{}
+ & 35.3 & 45.8 & 59.4 & 46.8 \\
+\midrule
+\oursrow G3.8 & \textbf{\vgs{}} & 66.0 & 71.6 & 80.0 & 72.5 \\
+G3.8 & 移除 \ivg{}
+ & 59.6 & 68.4 & 78.1 & 68.7 \\
+\bottomrule
+\end{tabularx}
+\caption{\textbf{按历史可见度分组的 MemLens-32k 准确率。}将 466 段历史按基础长度为 200 个字符时的 $H(h)$ 分为三等份。}
+\label{tab:length}
+\end{table}

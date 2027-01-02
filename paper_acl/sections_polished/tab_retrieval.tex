@@ -1,21 +1,22 @@
 \begin{table*}[t]
 \centering
 \tabfont
-\begin{tabularx}{\textwidth}{l|YY|YY|YY|YY}
+\setlength{\tabcolsep}{2.4pt}
+\begin{tabularx}{\textwidth}{l|YYY|YYY|YYY|YYY}
 \toprule
-\multirow{2}{*}{\textbf{Retrieval}} & \multicolumn{2}{c|}{\cME\textbf{MemEye}} & \multicolumn{2}{c|}{\cML\textbf{MemLens-32k}} & \multicolumn{2}{c|}{\cVM\textbf{VisualMem}} & \multicolumn{2}{c}{\cCR\textbf{CamRoll}} \\
- & \cME Light & \cME Strong & \cML Light & \cML Strong & \cVM Light & \cVM Strong & \cCR Light & \cCR Strong \\
+\multirow{2}{*}{\textbf{Retrieval}} & \multicolumn{3}{c|}{\cME\textbf{MemEye}} & \multicolumn{3}{c|}{\cML\textbf{MemLens-32k}} & \multicolumn{3}{c|}{\cVM\textbf{VisualMem}} & \multicolumn{3}{c}{\cCR\textbf{CamRoll}} \\
+ & \cME G2.5 & \cME G3.8 & \cME DS4.1 & \cML G2.5 & \cML G3.8 & \cML DS4.1 & \cVM G2.5 & \cVM G3.8 & \cVM DS4.1 & \cCR G2.5 & \cCR G3.8 & \cCR DS4.1 \\
 \midrule
-RAG@10 & 44.9 & 67.0 & 44.2 & 54.3 & 40.5 & 75.0 & 75.4 & 85.3 \\
-RAG@20 & 47.5 & 72.3 & 48.5 & 62.4 & 43.8 & 79.5 & 74.9 & 88.4 \\
-RAG@30 & 47.9 & 75.0 & 45.9 & 65.2 & 43.8 & 80.6 & 73.0 & 89.0 \\
-RAG@40 & 49.3 & 76.4 & 47.0 & 68.2 & 45.0 & 82.6 & 72.4 & 89.4 \\
-\quad + BM25 (hybrid) & 46.3 & 77.0 & 45.9 & 70.0 & 45.7 & 83.6 & 70.2 & 89.1 \\
-\quad + LLM rerank & 47.4 & 79.0 & 44.6 & 67.4 & 49.9 & 86.1 & 73.4 & 90.1 \\
+RAG@10 & 44.9 & 67.0 & 66.2 & 44.2 & 54.3 & 51.9 & 40.5 & 75.0 & 71.0 & 75.4 & 85.3 & 82.6 \\
+RAG@20 & 47.5 & 72.3 & 72.1 & 48.5 & 62.4 & 59.9 & 43.8 & 79.5 & 75.1 & 74.9 & 88.4 & 85.6 \\
+RAG@30 & 47.9 & 75.0 & 74.7 & 45.9 & 65.2 & 62.4 & 43.8 & 80.6 & 76.1 & 73.0 & 89.0 & 86.3 \\
+RAG@40 & 49.3 & 76.4 & 75.9 & 47.0 & 68.2 & 66.1 & 45.0 & 82.6 & 78.3 & 72.4 & 89.4 & 86.6 \\
+\quad + BM25 (hybrid) & 46.3 & 77.0 & 73.5 & 45.9 & 70.0 & 65.9 & 45.7 & 83.6 & 81.3 & 70.2 & 89.1 & 85.2 \\
+\quad + LLM rerank & 47.4 & 79.0 & 76.5 & 44.6 & 67.4 & 68.7 & 49.9 & 86.1 & 85.5 & 73.4 & 90.1 & 86.2 \\
 \midrule
-\oursrow \textbf{\vgs{}} & \textbf{54.3} & \textbf{79.5} & \textbf{51.3} & \textbf{72.5} & \textbf{57.9} & \textbf{92.1} & \textbf{82.7} & \textbf{91.5} \\
+\oursrow \textbf{\vgs{}} & \textbf{54.3} & \textbf{79.5} & \textbf{78.4} & \textbf{51.3} & \textbf{72.5} & \textbf{73.6} & \textbf{57.9} & \textbf{92.1} & \textbf{89.9} & \textbf{82.7} & \textbf{91.5} & \textbf{89.7} \\
 \bottomrule
 \end{tabularx}
-\caption{\textbf{Retrieval baselines.} Accuracy (\%) for four retrieval budgets and the two stronger retrievers. Bold marks the best result per column.}
+\caption{\textbf{Retrieval baselines.} Accuracy (\%) for four retrieval budgets and two RAG@40 variants. Bold marks the best result per column.}
 \label{tab:retrieval}
 \end{table*}

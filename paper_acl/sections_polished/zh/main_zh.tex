@@ -1,0 +1,70 @@
+% Compile from paper_acl with XeLaTeX, BibTeX, XeLaTeX, XeLaTeX.
+\documentclass[11pt]{article}
+\PassOptionsToPackage{table}{xcolor}
+\usepackage[review]{acl}
+\usepackage{fontspec,xeCJK}
+\setmainfont{TeXGyreTermesX-Regular.otf}[BoldFont=TeXGyreTermesX-Bold.otf,ItalicFont=TeXGyreTermesX-Italic.otf,BoldItalicFont=TeXGyreTermesX-BoldItalic.otf]
+\IfFileExists{/System/Library/Fonts/Supplemental/Songti.ttc}{
+  \setCJKmainfont{Songti.ttc}[Path=/System/Library/Fonts/Supplemental/,FontIndex=6,BoldFont=Songti.ttc,BoldFeatures={FontIndex=1},ItalicFont=Songti.ttc,ItalicFeatures={FontIndex=6}]
+  \setCJKsansfont{Hiragino Sans GB.ttc}[Path=/System/Library/Fonts/,FontIndex=0,BoldFont=Hiragino Sans GB.ttc,BoldFeatures={FontIndex=2}]
+  \setCJKmonofont{Hiragino Sans GB.ttc}[Path=/System/Library/Fonts/,FontIndex=0]
+}{
+  \setCJKmainfont{FandolSong-Regular.otf}[BoldFont=FandolSong-Bold.otf,ItalicFont=FandolKai-Regular.otf]
+  \setCJKsansfont{FandolHei-Regular.otf}[BoldFont=FandolHei-Bold.otf]
+  \setCJKmonofont{FandolFang-Regular.otf}
+}
+\usepackage{graphicx,amsmath,amssymb,booktabs,multirow,tabularx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,positioning}
+\usepackage{microtype,etoolbox}
+% Match the English float-only page layout, including the last two tables.
+\makeatletter
+\setlength{\@dblfptop}{0pt}
+\setlength{\@dblfpsep}{14pt}
+\setlength{\@dblfpbot}{0pt plus 1fil}
+\makeatother
+\hyphenation{ContactSheet}
+\newcolumntype{Y}{>{\centering\arraybackslash}X}
+\newcommand{\tabfont}{\fontsize{9}{10.5}\selectfont\setlength{\tabcolsep}{2.3pt}\renewcommand{\arraystretch}{1.10}}
+\newcommand{\cME}{\cellcolor[HTML]{F7DDDE}}
+\newcommand{\cML}{\cellcolor[HTML]{E3E0F7}}
+\newcommand{\cVM}{\cellcolor[HTML]{FBE4C7}}
+\newcommand{\cCR}{\cellcolor[HTML]{D9EFDD}}
+\newcommand{\cTX}{\cellcolor[HTML]{ECEFF2}}
+\newcommand{\oursrow}{\rowcolor[HTML]{FFF2C5}}
+\newcommand{\vgs}{ContactSheet}
+\newcommand{\ivg}{IVG}
+\newcommand{\gmi}{GMI}
+\newcommand{\fsr}{FSR}
+\newcommand{\zhinput}[1]{\input{sections_polished/zh/#1}}
+\renewcommand{\abstractname}{摘要}
+\renewcommand{\refname}{参考文献}
+\renewcommand{\figurename}{图}
+\renewcommand{\tablename}{表}
+\emergencystretch=1.4em
+\title{超越相似度检索\\多模态智能体记忆中的证据获取}
+\author{ACL 匿名投稿}
+\AddToHook{cmd/@maketitle/before}{\def\outauthor{\textbf{ACL 匿名投稿}}}
+\begin{document}
+\maketitle
+\linespread{1.096}\selectfont
+\zhinput{00_abstract}
+\zhinput{fig_rag_motivation}
+\zhinput{01_intro}
+\zhinput{02_problem}
+\zhinput{03_method}
+\zhinput{04_setup}
+\zhinput{05_results}
+\zhinput{06_related}
+\zhinput{07_conclusion}
+\clearpage
+\linespread{1.04}\selectfont
+\zhinput{08_limitations}
+\renewcommand{\bibsection}{\section*{参考文献}}
+\patchcmd{\thebibliography}{References}{参考文献}{}{}
+\linespread{1.0}\selectfont
+\bibliography{refs}
+\linespread{1.08}\selectfont
+\appendix
+\zhinput{09_appendix}
+\end{document}

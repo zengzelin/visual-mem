@@ -1,0 +1,18 @@
+\begin{table}[t]
+\centering
+\tabfont
+\begin{tabularx}{\columnwidth}{lY|Y|YY}
+\toprule
+ & & & \multicolumn{2}{c}{\textbf{余弦检索}} \\
+\textbf{基准} & $k$ & \textbf{\gmi{}} & @$k$ & @40 \\
+\midrule
+\cME MemEye & 7.2 & 86.0 & 52.3 & \textbf{91.4} \\
+\cME \quad $\ge$4 轮证据 & 11.4 & 74.4 & 17.4 & \textbf{79.1} \\
+\cML MemLens & 5.8 & 37.3 & 16.5 & \textbf{64.8} \\
+\cVM VisualMem & 6.0 & \textbf{78.7} & 25.4 & 45.4 \\
+\cCR CamRoll & 7.4 & \textbf{86.8} & 59.9 & 86.5 \\
+\bottomrule
+\end{tabularx}
+\caption{\textbf{单独评测检索。}比较使用基础索引行的 \gmi{} 所选 $k$ 轮与余弦相似度检索前 $k$ 轮或前 40 轮的全证据召回率（\fsr{}，\%）。$k$ 列为每题平均展开轮次数。第二行对应 MemEye 中至少需要四轮证据的 86 道题。}
+\label{tab:select}
+\end{table}

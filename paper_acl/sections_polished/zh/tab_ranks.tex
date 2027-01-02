@@ -1,0 +1,20 @@
+\begin{table}[t]
+\centering
+\tabfont
+\begin{tabularx}{\columnwidth}{l|YYYYY}
+\toprule
+ & \multicolumn{5}{c}{\textbf{检索轮次数（$k$）}} \\
+\textbf{基准} & 10 & 20 & 30 & 40 & 50 \\
+\midrule
+\cTX LoCoMo & 27.4 & 18.4 & 13.4 & 10.3 & 8.5 \\
+\cTX LongMemEval-S & 7.8 & 2.0 & 1.1 & 0.6 & 0.4 \\
+\midrule
+\cME MemEye & 35.6 & 24.5 & 17.4 & 13.0 & 8.3 \\
+\cML MemLens-32k & 56.4 & 36.4 & 22.9 & 13.5 & 7.4 \\
+\cVM VisualMem & 70.3 & 63.4 & 58.8 & 54.7 & 52.1 \\
+\cCR CamRoll & 25.7 & 16.5 & 13.6 & 10.6 & 9.8 \\
+\bottomrule
+\end{tabularx}
+\caption{\textbf{前 $k$ 轮之外的证据。}标注证据轮次中，未进入与问题最相似的前 $k$ 轮的比例（\%）。}
+\label{tab:ranks}
+\end{table}

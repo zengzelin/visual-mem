@@ -1,0 +1,12 @@
+\section{实验设置}
+\label{sec:setup}
+
+\paragraph{评测基准。} 我们在四个需要图像才能回答问题的基准上评测，图表中分别简记为 ME、ML、VM 和 CR。MemEye~\citep{guo2026memeye} 包含八个场景的历史记录和 371 道问题，平均每段历史有 126.5 轮。MemLens~\citep{ren2026memlens} 的每道问题各自对应一段历史，32k 和 64k 设置下平均分别有 64.6 和 124.8 轮。本文报告其 466 道测试题的结果，另有 233 道开发题。VisualMem~\citep{nguyen2026personalvisual} 包含十个人物的 696 道选择题，平均每人的历史包含 1,016.6 轮和 172 张图像。问题所问的事实只出现在图像中，主要考察能否从长历史中定位一张包含答案的图像。CamRoll~\citep{nguyen2026camroll} 包含 20 个由 YFCC100M 真实照片组成的个人相册，平均每个相册有 780 张照片，共有 1,000 道关于相册主人和特定照片的选择题。每张照片单独构成一轮，文本为拍摄时间。每种回答模型还会收到相册主人的参考照片。两个选择题基准均按选项字母计分，图像缩小至 1,024 像素。我们在 MemEye 和 MemLens 的 233 道开发题上选定提示词与索引行长度，随后在各基准上固定使用。$\tau$ 和 $\sigma$ 直接设定，未经调优。
+
+\paragraph{模型。} 我们评测三种回答模型，分别为 Gemini-2.5-Flash-Lite（G2.5）、Gemini-3.8-Flash（G3.8）和 DeepSeek-V4.1-Flash（DS4.1）。G2.5 的温度设为 0，关闭思考。主实验使用低思考强度的 G3.8 检索和生成图像描述，在 G3.8 回答条件下也用该设置作答。轮次文本和图像描述均由 \texttt{gemini-embedding-2} 编码。
+
+\paragraph{基线方法。} RAG@$k$ 将相似度最高的 $k$ 个轮次及其原图按时间顺序交给回答模型。我们取 $k{=}40$，并在附录~\ref{app:retrieval} 比较更小的预算。另两种基线也都返回 40 轮。\textbf{混合检索}通过倒数排名融合~\citep{cormack2009rrf} 结合 BM25~\citep{robertson2009bm25} 和稠密检索。\textbf{LLM 重排}让检索模型按相关性对至多 100 个候选轮次排序，返回前 40 轮。完整上下文方法向回答模型提供全部历史。
+
+\paragraph{记忆系统。} 我们还比较了五种近期提出的系统。SimpleMem~\citep{liu2026simplemem}、Omni-SimpleMem~\citep{liu2026omnisimplemem} 和 TeleMem~\citep{chen2026telemem} 在接收历史时写入文字记录。V-Mem~\citep{kang2026vmem} 和 MMA~\citep{lu2026mma} 保留原始发言，通过模态路由和置信度加权进行检索。所有系统用相同的轮次和图像描述构建记忆，输出均采用相同的回答模型、提示词和评判模型处理。附录~\ref{app:baselines} 列出具体配置。
+
+\paragraph{评测指标。} 我们遵循各基准的评分标准。MemEye 由 Gemini 评判模型分级给分，MemLens 由 Qwen3-VL-235B 二元计分。文中以百分点表示的差值均由表中保留一位小数的准确率相减得到。我们还统计证据覆盖率和展开的轮次数。对 G2.5 和 G3.8，按公开单价和实测词元用量计算每 1,000 道问题的成本。附录~\ref{app:latency} 报告词元级 F1、BLEU-1、Recall@10、nDCG@10 和延迟。
